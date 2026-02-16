@@ -334,7 +334,7 @@ app.post("/register", async (req, res) => {
 app.post("/login", async (req, res) => {
 //*DONE
   const { email, password } = req.body;
-  if (!email || email === undefined || email === null || !password || password === undefined || password === null) {
+  if (!email || typeof(email) !== "string" ||  !password || typeof(password) !== "string" ) {
     // TODO: Should these check for undefined or null or are they ok as they are?
     res.status(400).send("email and password required");
   } else {
@@ -342,10 +342,10 @@ app.post("/login", async (req, res) => {
     const userDocument: WithId<Document> | null = await client
       .db(dbName)
       .collection("users")
-      .findOne({ email: (req.body.email), password: (req.body.password) });
+      .findOne({ email, password });
 
     if (!userDocument) {
-      res.status(404).send("User not found");
+      res.status(401).send("Invalid credentials");
     } else {
       const { _id, name, email } = userDocument;
       res.send({ id: _id.toString(), name, email });
