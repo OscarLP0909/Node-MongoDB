@@ -357,6 +357,30 @@ app.post("/login", async (req, res) => {
   }
 });
 
+app.delete("/users/:id", async (req, res) => {
+  const { id } = req.params;
+  if(!ObjectId.isValid(id)) {
+    res.status(400).send("Invalid ID");
+    return;
+  }
+  try {
+    const result = await client
+    .db(dbName)
+    .collection("users")
+    .deleteOne({_id: new ObjectId(id)});
+
+    if(result.deletedCount === 0) {
+      res.status(404).send("User not found");
+      return;
+    }
+    res.status(200).send("User deleted");
+
+  } catch (error) {
+    console.error("Error deleting user from DB: ", error);
+    res.status(500).send("Error deleting user");
+  }
+});
+
 export { app };
 
 // Start only if it's executed directly, not imported
