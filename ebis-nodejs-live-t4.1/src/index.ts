@@ -1,10 +1,10 @@
 import express, { Express, Request, Response } from "express";
-import { readTasks, readUsers, writeTasks, writeUsers } from "./file-ops";
 import { Task, User } from "./types";
 import {
   Document,
   InsertOneResult,
   ObjectId,
+  ReturnDocument,
   UpdateResult,
   WithId,
 } from "mongodb";
@@ -378,6 +378,55 @@ app.delete("/users/:id", async (req, res) => {
   } catch (error) {
     console.error("Error deleting user from DB: ", error);
     res.status(500).send("Error deleting user");
+  }
+});
+
+app.put("/users/:id", async(req, res) => {
+  const { id } = req.params;
+  const { name, email } = req.body;
+  let updateFilter: any = {};
+
+  if(!ObjectId.isValid(id)) {
+    res.status(400).send("Invalid ID");
+    return;
+  }
+  if (name !== undefined) {
+      if (typeof name !== "string" || name === "") {
+        res.status(400).send("Name not valid");
+        return;
+      }
+      updateFilter.name = name;
+    }
+    if(email !== undefined) {
+      if(typeof(email) !== "string" || email === "") {
+        res.status(400).send("Email not valid");
+        return;
+      }
+      updateFilter.email = email;
+    }
+
+    if (Object.keys(updateFilter).length === 0) {
+    res.status(400).send("No changes");
+    return;
+  }
+  try {
+    const update = await client
+    .db(dbName)
+    .collection("users")
+    .findOneAndUpdate(
+      {_id: new ObjectId(id)},
+      {$set: updateFilter},
+      {returnDocument: "after"});
+      if(!update?.value) {
+        res.status(404).send("User not found");
+        return;
+      }
+      console.log("User updated", update);
+      const { _id, name, email } = update.value;
+      res.status(200).send({ id: _id.toString(), name, email });
+  } catch (error) {
+    console.error("Error updating user in DB:", error);
+    res.status(500).send("Error updating user");
   }
 });
 
